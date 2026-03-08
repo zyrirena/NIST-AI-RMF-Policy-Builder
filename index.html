@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Policy Builder — NIST AI RMF</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0e14;
+    --surface: #131720;
+    --surface2: #1a2030;
+    --border: #252d3d;
+    --accent: #4fffb0;
+    --accent2: #38c4ff;
+    --accent3: #ff6b6b;
+    --warn: #ffcb47;
+    --text: #e8edf5;
+    --muted: #6b7a99;
+    --govern: #a78bfa;
+    --map: #38c4ff;
+    --measure: #4fffb0;
+    --manage: #ffcb47;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  /* GRID BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(79,255,176,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,255,176,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  /* HEADER */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(11,14,20,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 60px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-mark {
+    width: 30px; height: 30px;
+    background: var(--accent);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-text { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--accent); letter-spacing: 0.1em; }
+  .logo-sub { font-size: 11px; color: var(--muted); }
+  nav { display: flex; gap: 4px; }
+  nav button {
+    background: none; border: none; color: var(--muted);
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    padding: 6px 14px; border-radius: 4px; cursor: pointer;
+    letter-spacing: 0.05em; transition: all 0.2s;
+  }
+  nav button:hover, nav button.active { background: var(--surface2); color: var(--text); }
+  nav button.active { color: var(--accent); }
+  /* HERO */
+  .hero {
+    position: relative; z-index: 1;
+    padding: 60px 32px 40px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-tag {
+    display: inline-block;
+    font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.15em;
+    color: var(--accent); background: rgba(79,255,176,0.08);
+    border: 1px solid rgba(79,255,176,0.2);
+    padding: 4px 14px; border-radius: 100px; margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-family: 'DM Serif Display', serif; font-size: clamp(28px, 4vw, 52px);
+    line-height: 1.1; margin-bottom: 14px; color: var(--text);
+  }
+  .hero h1 em { font-style: italic; color: var(--accent); }
+  .hero p { color: var(--muted); font-size: 15px; max-width: 560px; margin: 0 auto 28px; }
+  /* FRAMEWORK PILLARS */
+  .pillars {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 1px; background: var(--border);
+    border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; max-width: 800px; margin: 0 auto;
+  }
+  .pillar {
+    background: var(--surface); padding: 18px 20px;
+    cursor: pointer; transition: background 0.2s;
+    text-align: left;
+  }
+  .pillar:hover { background: var(--surface2); }
+  .pillar.active { background: var(--surface2); }
+  .pillar-dot { width: 8px; height: 8px; border-radius: 50%; margin-bottom: 10px; }
+  .pillar-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 2px; }
+  .pillar-name { font-size: 15px; font-weight: 600; }
+  /* MAIN LAYOUT */
+  .layout {
+    position: relative; z-index: 1;
+    display: grid; grid-template-columns: 280px 1fr;
+    min-height: calc(100vh - 60px);
+  }
+  /* SIDEBAR */
+  aside {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    position: sticky; top: 60px;
+    height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
+  .sidebar-section {
+    padding: 6px 0 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+  .sidebar-section:last-child { border-bottom: none; }
+  .sidebar-label {
+    font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.1em;
+    color: var(--muted); padding: 0 20px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
+  }
+  .sidebar-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 20px; cursor: pointer;
+    transition: all 0.15s; border-left: 2px solid transparent;
+  }
+  .sidebar-item:hover { background: rgba(255,255,255,0.03); }
+  .sidebar-item.active { background: rgba(79,255,176,0.05); border-left-color: var(--accent); }
+  .sidebar-item .item-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .sidebar-item .item-label { font-size: 13px; color: var(--muted); flex: 1; }
+  .sidebar-item.active .item-label { color: var(--text); }
+  .sidebar-item .status-badge {
+    font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 0.08em;
+    padding: 2px 7px; border-radius: 100px;
+  }
+  .badge-done { background: rgba(79,255,176,0.1); color: var(--accent); }
+  .badge-partial { background: rgba(255,203,71,0.1); color: var(--warn); }
+  .badge-todo { background: rgba(107,122,153,0.1); color: var(--muted); }
+  /* MAIN CONTENT */
+  main {
+    padding: 32px 40px;
+    overflow-y: auto;
+    max-height: calc(100vh - 60px);
+  }
+  .section-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border);
+  }
+  .section-tag {
+    font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.15em;
+    padding: 3px 10px; border-radius: 4px; display: inline-block; margin-bottom: 8px;
+  }
+  .section-title { font-family: 'DM Serif Display', serif; font-size: 28px; line-height: 1.2; margin-bottom: 6px; }
+  .section-desc { color: var(--muted); font-size: 13px; max-width: 500px; }
+  .progress-ring {
+    width: 72px; height: 72px; flex-shrink: 0; position: relative;
+  }
+  .progress-ring svg { transform: rotate(-90deg); }
+  .progress-ring .ring-bg { fill: none; stroke: var(--surface2); stroke-width: 4; }
+  .progress-ring .ring-fill { fill: none; stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 0.5s; }
+  .progress-ring .ring-label {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .ring-pct { font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 500; }
+  .ring-sub { font-size: 9px; color: var(--muted); letter-spacing: 0.05em; }
+  /* POLICY CARDS */
+  .policy-grid { display: flex; flex-direction: column; gap: 16px; }
+  .policy-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden; transition: border-color 0.2s;
+  }
+  .policy-card:hover { border-color: #3a4558; }
+  .card-head {
+    padding: 16px 20px; display: flex; align-items: center; gap: 14px;
+    cursor: pointer; user-select: none;
+  }
+  .card-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .card-meta { flex: 1; }
+  .card-code { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 0.08em; margin-bottom: 2px; }
+  .card-title { font-size: 14px; font-weight: 600; }
+  .card-risk {
+    font-family: 'DM Mono', monospace; font-size: 10px; padding: 3px 10px;
+    border-radius: 100px; flex-shrink: 0;
+  }
+  .risk-high { background: rgba(255,107,107,0.1); color: var(--accent3); border: 1px solid rgba(255,107,107,0.2); }
+  .risk-med { background: rgba(255,203,71,0.1); color: var(--warn); border: 1px solid rgba(255,203,71,0.2); }
+  .risk-low { background: rgba(79,255,176,0.1); color: var(--accent); border: 1px solid rgba(79,255,176,0.2); }
+  .card-chevron { color: var(--muted); font-size: 12px; transition: transform 0.2s; }
+  .card-chevron.open { transform: rotate(90deg); }
+  .card-body {
+    padding: 0 20px; max-height: 0; overflow: hidden; transition: max-height 0.3s ease, padding 0.3s;
+  }
+  .card-body.open { max-height: 1000px; padding: 0 20px 20px; }
+  .card-body-inner { border-top: 1px solid var(--border); padding-top: 16px; }
+  /* POLICY FIELDS */
+  .field-group { margin-bottom: 18px; }
+  .field-label {
+    font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.1em;
+    color: var(--muted); margin-bottom: 6px; display: flex; align-items: center; gap: 6px;
+  }
+  .field-label .required { color: var(--accent3); }
+  .field-input, .field-textarea, .field-select {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text); font-family: 'DM Sans', sans-serif;
+    font-size: 13px; padding: 9px 12px; outline: none; transition: border-color 0.2s;
+    resize: vertical;
+  }
+  .field-input:focus, .field-textarea:focus, .field-select:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,255,176,0.06);
+  }
+  .field-select option { background: var(--surface2); }
+  .field-textarea { min-height: 90px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  /* CHECKBOXES */
+  .check-group { display: flex; flex-direction: column; gap: 8px; }
+  .check-item {
+    display: flex; align-items: flex-start; gap: 10px; cursor: pointer; padding: 8px 12px;
+    border: 1px solid var(--border); border-radius: 6px; transition: all 0.15s;
+  }
+  .check-item:hover { background: var(--surface2); }
+  .check-item input { margin-top: 2px; accent-color: var(--accent); flex-shrink: 0; }
+  .check-item-text { font-size: 13px; color: var(--muted); }
+  .check-item input:checked ~ .check-item-text { color: var(--text); }
+  /* RISK MATRIX */
+  .risk-matrix {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 3px; margin: 10px 0;
+  }
+  .matrix-cell {
+    aspect-ratio: 1; border-radius: 4px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-family: 'DM Mono', monospace;
+    transition: transform 0.1s; opacity: 0.5;
+  }
+  .matrix-cell:hover { transform: scale(1.1); opacity: 0.8; }
+  .matrix-cell.selected { opacity: 1; transform: scale(1.05); box-shadow: 0 0 12px currentColor; }
+  /* GENERATE BUTTON */
+  .generate-btn {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--accent); color: #0b1a12;
+    border: none; border-radius: 8px; padding: 12px 24px;
+    font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500;
+    letter-spacing: 0.08em; cursor: pointer; transition: all 0.2s;
+    margin-top: 24px;
+  }
+  .generate-btn:hover { background: #6fffc4; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(79,255,176,0.2); }
+  .generate-btn:active { transform: translateY(0); }
+  /* POLICY OUTPUT */
+  #policy-output {
+    margin-top: 32px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden; display: none;
+  }
+  .output-header {
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .output-title { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.1em; color: var(--accent); }
+  .output-actions { display: flex; gap: 8px; }
+  .btn-sm {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+    font-family: 'DM Mono', monospace; font-size: 10px; padding: 5px 12px;
+    border-radius: 5px; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-sm:hover { color: var(--text); border-color: #3a4558; }
+  #policy-text {
+    padding: 24px; font-size: 13px; line-height: 1.8; white-space: pre-wrap;
+    color: var(--text); min-height: 200px;
+  }
+  #policy-text .loading {
+    color: var(--muted); font-style: italic;
+    display: flex; align-items: center; gap: 10px;
+  }
+  /* LOADING DOTS */
+  .dots span { animation: blink 1.4s infinite both; }
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100%{opacity:0} 40%{opacity:1} }
+  /* OVERVIEW DASHBOARD */
+  .overview-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 20px 22px;
+  }
+  .stat-val { font-family: 'DM Serif Display', serif; font-size: 36px; line-height: 1; margin-bottom: 4px; }
+  .stat-label { font-size: 12px; color: var(--muted); }
+  .stat-trend { font-family: 'DM Mono', monospace; font-size: 10px; margin-top: 8px; color: var(--accent); }
+  /* TIMELINE */
+  .timeline { position: relative; padding-left: 24px; }
+  .timeline::before { content:''; position:absolute; left:7px; top:8px; bottom:8px; width:1px; background: var(--border); }
+  .tl-item { position: relative; margin-bottom: 20px; }
+  .tl-dot { position:absolute; left:-24px; top:4px; width:15px; height:15px; border-radius:50%; border:2px solid var(--bg); display:flex; align-items:center; justify-content:center; }
+  .tl-dot::after { content:''; width:5px; height:5px; border-radius:50%; background: currentColor; }
+  .tl-title { font-weight:600; font-size:13px; margin-bottom:3px; }
+  .tl-desc { font-size:12px; color: var(--muted); }
+  /* TABS */
+  .tabs { display:flex; gap:2px; background: var(--surface2); border-radius:8px; padding:3px; margin-bottom:20px; }
+  .tab { flex:1; padding:8px; border:none; background:none; color:var(--muted); cursor:pointer; border-radius:6px; font-family:'DM Mono',monospace; font-size:11px; letter-spacing:0.06em; transition:all 0.15s; }
+  .tab.active { background: var(--surface); color:var(--text); }
+  /* SCORE BARS */
+  .score-item { margin-bottom:14px; }
+  .score-label { display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px; }
+  .score-pct { font-family:'DM Mono',monospace; font-size:11px; }
+  .score-bar { height:6px; background:var(--surface2); border-radius:3px; overflow:hidden; }
+  .score-fill { height:100%; border-radius:3px; transition: width 0.8s ease; }
+  /* ALERTS */
+  .alert {
+    display:flex; gap:12px; padding:14px 16px; border-radius:8px; margin-bottom:12px;
+    font-size:13px;
+  }
+  .alert-warn { background: rgba(255,203,71,0.06); border: 1px solid rgba(255,203,71,0.2); }
+  .alert-danger { background: rgba(255,107,107,0.06); border: 1px solid rgba(255,107,107,0.2); }
+  .alert-ok { background: rgba(79,255,176,0.06); border: 1px solid rgba(79,255,176,0.2); }
+  .alert-icon { font-size:16px; flex-shrink:0; }
+  .alert-text { color: var(--muted); }
+  .alert-text strong { color: var(--text); display:block; margin-bottom:2px; }
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:4px; height:4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius:2px; }
+  /* PAGE SECTIONS */
+  .page { display:none; }
+  .page.active { display:block; }
+  /* TOOLTIP */
+  [data-tip] { position:relative; cursor:help; }
+  [data-tip]::after {
+    content: attr(data-tip);
+    position:absolute; bottom:120%; left:50%; transform:translateX(-50%);
+    background: var(--surface2); border: 1px solid var(--border); border-radius:6px;
+    padding:6px 12px; font-size:11px; color: var(--text); white-space:nowrap;
+    pointer-events:none; opacity:0; transition:opacity 0.2s; z-index:100;
+  }
+  [data-tip]:hover::after { opacity:1; }
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { position:static; height:auto; }
+    .field-row { grid-template-columns: 1fr; }
+    .overview-grid { grid-template-columns: 1fr; }
+    .pillars { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark"></div>
+    <div>
+      <div class="logo-text">NIST AI RMF</div>
+      <div class="logo-sub">Policy Builder for AI Agents</div>
+    </div>
+  </div>
+  <nav>
+    <button class="active" onclick="showPage('overview', this)">Overview</button>
+    <button onclick="showPage('govern', this)">Govern</button>
+    <button onclick="showPage('map', this)">Map</button>
+    <button onclick="showPage('measure', this)">Measure</button>
+    <button onclick="showPage('manage', this)">Manage</button>
+    <button onclick="showPage('generate', this)">Generate Policy</button>
+  </nav>
+</header>
+
+<div style="position:relative;z-index:1">
+
+<!-- OVERVIEW PAGE -->
+<div id="page-overview" class="page active" style="padding:40px 40px 60px; max-width:1200px; margin:0 auto;">
+  <div style="margin-bottom:36px;">
+    <div class="hero-tag">NIST AI RMF 1.0 COMPLIANT</div>
+    <h1 style="font-family:'DM Serif Display',serif;font-size:clamp(32px,4vw,52px);line-height:1.1;margin-bottom:12px;">
+      AI Risk Management<br>for Your <em style="color:var(--accent);font-style:italic;">Health Agent</em>
+    </h1>
+    <p style="color:var(--muted);font-size:15px;max-width:580px;line-height:1.7;">
+      Build comprehensive governance policy for your meal plan & exercise AI agent using the NIST AI Risk Management Framework. Evaluate risks, document decisions, and generate exportable policy documents.
+    </p>
+  </div>
+
+  <!-- AGENT CONTEXT -->
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:28px;">
+    <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;color:var(--muted);margin-bottom:14px;">AGENT PROFILE</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Agent Name</div>
+        <input class="field-input" id="agent-name" placeholder="e.g., NutriCoach AI" style="width:100%">
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Version / Model</div>
+        <input class="field-input" id="agent-version" placeholder="e.g., v1.0 / Claude" style="width:100%">
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Organization</div>
+        <input class="field-input" id="agent-org" placeholder="e.g., HealthTech Inc." style="width:100%">
+      </div>
+    </div>
+  </div>
+
+  <!-- RMF PILLARS OVERVIEW -->
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:32px;">
+    <div style="background:var(--surface);border:1px solid rgba(167,139,250,0.2);border-radius:12px;padding:22px;cursor:pointer;" onclick="showPage('govern',document.querySelector('nav button:nth-child(2)'))">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <div style="width:40px;height:40px;background:rgba(167,139,250,0.1);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;">🏛️</div>
+        <div>
+          <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--govern);letter-spacing:0.1em;">GOVERN</div>
+          <div style="font-weight:600;font-size:15px;">Governance & Culture</div>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);line-height:1.6;">Establish roles, responsibilities, policies, and processes for managing AI risk throughout your health agent's lifecycle.</p>
+      <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;">
+        <span style="font-size:10px;background:rgba(167,139,250,0.08);color:var(--govern);padding:3px 10px;border-radius:100px;">Accountability</span>
+        <span style="font-size:10px;background:rgba(167,139,250,0.08);color:var(--govern);padding:3px 10px;border-radius:100px;">Risk Culture</span>
+        <span style="font-size:10px;background:rgba(167,139,250,0.08);color:var(--govern);padding:3px 10px;border-radius:100px;">Policies</span>
+      </div>
+    </div>
+    <div style="background:var(--surface);border:1px solid rgba(56,196,255,0.2);border-radius:12px;padding:22px;cursor:pointer;" onclick="showPage('map',document.querySelector('nav button:nth-child(3)'))">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <div style="width:40px;height:40px;background:rgba(56,196,255,0.1);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;">🗺️</div>
+        <div>
+          <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--map);letter-spacing:0.1em;">MAP</div>
+          <div style="font-weight:600;font-size:15px;">Risk Identification</div>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);line-height:1.6;">Identify and categorize AI risks specific to meal planning and exercise recommendations for diverse user populations.</p>
+      <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;">
+        <span style="font-size:10px;background:rgba(56,196,255,0.08);color:var(--map);padding:3px 10px;border-radius:100px;">Use Cases</span>
+        <span style="font-size:10px;background:rgba(56,196,255,0.08);color:var(--map);padding:3px 10px;border-radius:100px;">Stakeholders</span>
+        <span style="font-size:10px;background:rgba(56,196,255,0.08);color:var(--map);padding:3px 10px;border-radius:100px;">Risk Taxonomy</span>
+      </div>
+    </div>
+    <div style="background:var(--surface);border:1px solid rgba(79,255,176,0.2);border-radius:12px;padding:22px;cursor:pointer;" onclick="showPage('measure',document.querySelector('nav button:nth-child(4)'))">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <div style="width:40px;height:40px;background:rgba(79,255,176,0.1);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;">📏</div>
+        <div>
+          <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--measure);letter-spacing:0.1em;">MEASURE</div>
+          <div style="font-weight:600;font-size:15px;">Risk Analysis</div>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);line-height:1.6;">Analyze and prioritize identified risks using quantitative and qualitative metrics tailored to health AI applications.</p>
+      <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;">
+        <span style="font-size:10px;background:rgba(79,255,176,0.08);color:var(--measure);padding:3px 10px;border-radius:100px;">Metrics</span>
+        <span style="font-size:10px;background:rgba(79,255,176,0.08);color:var(--measure);padding:3px 10px;border-radius:100px;">Testing</span>
+        <span style="font-size:10px;background:rgba(79,255,176,0.08);color:var(--measure);padding:3px 10px;border-radius:100px;">Benchmarks</span>
+      </div>
+    </div>
+    <div style="background:var(--surface);border:1px solid rgba(255,203,71,0.2);border-radius:12px;padding:22px;cursor:pointer;" onclick="showPage('manage',document.querySelector('nav button:nth-child(5)'))">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <div style="width:40px;height:40px;background:rgba(255,203,71,0.1);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;">🛡️</div>
+        <div>
+          <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--manage);letter-spacing:0.1em;">MANAGE</div>
+          <div style="font-weight:600;font-size:15px;">Risk Treatment</div>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);line-height:1.6;">Implement mitigations, controls, and response plans to address risks in your meal and exercise recommendation agent.</p>
+      <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;">
+        <span style="font-size:10px;background:rgba(255,203,71,0.08);color:var(--manage);padding:3px 10px;border-radius:100px;">Controls</span>
+        <span style="font-size:10px;background:rgba(255,203,71,0.08);color:var(--manage);padding:3px 10px;border-radius:100px;">Mitigations</span>
+        <span style="font-size:10px;background:rgba(255,203,71,0.08);color:var(--manage);padding:3px 10px;border-radius:100px;">Response Plans</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- KEY ALERTS -->
+  <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;color:var(--muted);margin-bottom:14px;">KEY CONSIDERATIONS FOR HEALTH AI AGENTS</div>
+  <div class="alert alert-danger">
+    <div class="alert-icon">⚠️</div>
+    <div class="alert-text"><strong>Medical Disclaimer Requirement</strong>Your agent provides health-adjacent advice. All outputs must clearly disclaim they are not a substitute for professional medical advice, especially for users with pre-existing conditions.</div>
+  </div>
+  <div class="alert alert-warn">
+    <div class="alert-icon">🔒</div>
+    <div class="alert-text"><strong>Sensitive Health Data — HIPAA Considerations</strong>Meal and exercise data combined with health conditions may constitute PHI (Protected Health Information). Review HIPAA applicability before deployment.</div>
+  </div>
+  <div class="alert alert-ok">
+    <div class="alert-icon">✓</div>
+    <div class="alert-text"><strong>AI Trustworthiness Dimensions Identified</strong>NIST identifies 9 trustworthiness characteristics. Your health agent should prioritize: Safety, Fairness, Privacy, Explainability, and Accountability.</div>
+  </div>
+</div>
+
+<!-- GOVERN PAGE -->
+<div id="page-govern" class="page">
+  <div class="layout">
+    <aside>
+      <div class="sidebar-section">
+        <div class="sidebar-label">GOVERN</div>
+        <div class="sidebar-item active" onclick="scrollToCard('gov-1')">
+          <div class="item-dot" style="background:var(--govern)"></div>
+          <div class="item-label">GV-1: Policies & Procedures</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+        <div class="sidebar-item" onclick="scrollToCard('gov-2')">
+          <div class="item-dot" style="background:var(--govern)"></div>
+          <div class="item-label">GV-2: Accountability Roles</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+        <div class="sidebar-item" onclick="scrollToCard('gov-3')">
+          <div class="item-dot" style="background:var(--govern)"></div>
+          <div class="item-label">GV-3: Risk Culture</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+        <div class="sidebar-item" onclick="scrollToCard('gov-4')">
+          <div class="item-dot" style="background:var(--govern)"></div>
+          <div class="item-label">GV-4: Team Competency</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+        <div class="sidebar-item" onclick="scrollToCard('gov-5')">
+          <div class="item-dot" style="background:var(--govern)"></div>
+          <div class="item-label">GV-5: Policies Updated</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+        <div class="sidebar-item" onclick="scrollToCard('gov-6')">
+          <div class="item-dot" style="background:var(--govern)"></div>
+          <div class="item-label">GV-6: Third-Party Oversight</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+      </div>
+    </aside>
+    <main>
+      <div class="section-header">
+        <div>
+          <span class="section-tag" style="background:rgba(167,139,250,0.08);color:var(--govern);">GOVERN FUNCTION</span>
+          <div class="section-title">Governance & Culture</div>
+          <div class="section-desc">Establish the policies, processes, and culture required to manage AI risks throughout your health agent's lifecycle.</div>
+        </div>
+        <div class="progress-ring">
+          <svg width="72" height="72" viewBox="0 0 72 72">
+            <circle class="ring-bg" cx="36" cy="36" r="30"/>
+            <circle class="ring-fill" cx="36" cy="36" r="30" stroke="var(--govern)"
+              stroke-dasharray="188.5" stroke-dashoffset="188.5" id="govern-ring"/>
+          </svg>
+          <div class="ring-label">
+            <div class="ring-pct" style="color:var(--govern)" id="govern-pct">0%</div>
+            <div class="ring-sub">GOVERN</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="policy-grid">
+        <!-- GV-1 -->
+        <div class="policy-card" id="gov-1">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(167,139,250,0.1)">📋</div>
+            <div class="card-meta">
+              <div class="card-code">GV-1 · NIST AI RMF GOVERN 1.1–1.7</div>
+              <div class="card-title">AI Risk Management Policies & Procedures</div>
+            </div>
+            <span class="card-risk risk-high">HIGH PRIORITY</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <div class="field-row">
+                <div class="field-group">
+                  <div class="field-label">POLICY OWNER <span class="required">*</span></div>
+                  <input class="field-input" id="gv1-owner" placeholder="Name / Role" oninput="updateProgress()">
+                </div>
+                <div class="field-group">
+                  <div class="field-label">REVIEW FREQUENCY</div>
+                  <select class="field-select" id="gv1-freq" onchange="updateProgress()">
+                    <option value="">Select...</option>
+                    <option>Quarterly</option>
+                    <option>Semi-annually</option>
+                    <option>Annually</option>
+                    <option>Upon major updates</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">INTENDED PURPOSE STATEMENT <span class="required">*</span></div>
+                <textarea class="field-textarea" id="gv1-purpose" placeholder="Describe the intended purpose of your meal plan & exercise AI agent. E.g., 'This agent provides personalized meal and workout recommendations to support healthy lifestyle goals for adult users...'" oninput="updateProgress()"></textarea>
+              </div>
+              <div class="field-group">
+                <div class="field-label">OUT-OF-SCOPE USE CASES</div>
+                <textarea class="field-textarea" id="gv1-outscope" placeholder="Define what this agent should NOT be used for. E.g., medical diagnosis, treatment of eating disorders, recommendations for pregnant users without physician oversight..." style="min-height:70px;" oninput="updateProgress()"></textarea>
+              </div>
+              <div class="field-group">
+                <div class="field-label">APPLICABLE REGULATIONS & STANDARDS</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" value="HIPAA" onchange="updateProgress()"><span class="check-item-text">HIPAA — if handling protected health information</span></label>
+                  <label class="check-item"><input type="checkbox" value="GDPR" onchange="updateProgress()"><span class="check-item-text">GDPR — if serving EU users</span></label>
+                  <label class="check-item"><input type="checkbox" value="FTC" onchange="updateProgress()"><span class="check-item-text">FTC Guidelines on AI/Health Claims</span></label>
+                  <label class="check-item"><input type="checkbox" value="FDA" onchange="updateProgress()"><span class="check-item-text">FDA Digital Health Guidance (if wellness claims)</span></label>
+                  <label class="check-item"><input type="checkbox" value="CCPA" onchange="updateProgress()"><span class="check-item-text">CCPA — if serving California residents</span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- GV-2 -->
+        <div class="policy-card" id="gov-2">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(167,139,250,0.1)">👥</div>
+            <div class="card-meta">
+              <div class="card-code">GV-2 · NIST AI RMF GOVERN 2.1–2.2</div>
+              <div class="card-title">Accountability Roles & Responsibilities</div>
+            </div>
+            <span class="card-risk risk-high">HIGH PRIORITY</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+                <div class="field-group">
+                  <div class="field-label">AI SYSTEM OWNER</div>
+                  <input class="field-input" id="gv2-sysowner" placeholder="Name / Title" oninput="updateProgress()">
+                </div>
+                <div class="field-group">
+                  <div class="field-label">AI SAFETY LEAD</div>
+                  <input class="field-input" id="gv2-safetylead" placeholder="Name / Title" oninput="updateProgress()">
+                </div>
+                <div class="field-group">
+                  <div class="field-label">DATA PRIVACY OFFICER</div>
+                  <input class="field-input" id="gv2-privacy" placeholder="Name / Title" oninput="updateProgress()">
+                </div>
+                <div class="field-group">
+                  <div class="field-label">MEDICAL/NUTRITION ADVISOR</div>
+                  <input class="field-input" id="gv2-medical" placeholder="Name / Org" oninput="updateProgress()">
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">ESCALATION PATH FOR AI INCIDENTS</div>
+                <textarea class="field-textarea" id="gv2-escalation" placeholder="Define escalation path for incidents. E.g., 'User reports harmful advice → Safety Lead → Medical Advisor → System Owner → Legal within 24hrs...'" style="min-height:70px;" oninput="updateProgress()"></textarea>
+              </div>
+              <div class="alert alert-warn" style="margin-top:8px;">
+                <div class="alert-icon">💡</div>
+                <div class="alert-text"><strong>NIST Recommendation</strong>Designate a specific individual or team responsible for AI risk management. For health AI, include a clinical/nutrition expert in the oversight loop.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- GV-3 -->
+        <div class="policy-card" id="gov-3">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(167,139,250,0.1)">🌱</div>
+            <div class="card-meta">
+              <div class="card-code">GV-3 · NIST AI RMF GOVERN 3.1–3.2</div>
+              <div class="card-title">Organizational AI Risk Culture</div>
+            </div>
+            <span class="card-risk risk-med">MEDIUM</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <div class="field-group">
+                <div class="field-label">RISK TOLERANCE STATEMENT</div>
+                <select class="field-select" id="gv3-tolerance" onchange="updateProgress()">
+                  <option value="">Select your organization's risk tolerance...</option>
+                  <option>Risk Averse — Minimal acceptable risk; extensive controls required</option>
+                  <option>Cautious — Low risk tolerance; robust safeguards needed</option>
+                  <option>Moderate — Balanced approach with appropriate mitigations</option>
+                  <option>Flexible — Higher tolerance where benefits outweigh risks</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <div class="field-label">WORKFORCE AI TRAINING REQUIREMENTS</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">AI fundamentals & limitations training for all staff</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Health AI ethics and bias awareness</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Incident reporting procedures training</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Data privacy and HIPAA compliance training</span></label>
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">FEEDBACK MECHANISMS FOR FLAGGING CONCERNS</div>
+                <textarea class="field-textarea" id="gv3-feedback" placeholder="Describe channels for internal teams or users to raise AI safety concerns..." style="min-height:60px;" oninput="updateProgress()"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- GV-4 -->
+        <div class="policy-card" id="gov-4">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(167,139,250,0.1)">🎓</div>
+            <div class="card-meta">
+              <div class="card-code">GV-4 · NIST AI RMF GOVERN 4.1–4.2</div>
+              <div class="card-title">Team Competency & AI Literacy</div>
+            </div>
+            <span class="card-risk risk-med">MEDIUM</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <div class="field-group">
+                <div class="field-label">REQUIRED EXPERTISE ON TEAM</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Registered Dietitian or Nutritionist advisor</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Certified Personal Trainer or Exercise Physiologist</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">AI/ML Engineer with safety training</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Ethics/Bias researcher or consultant</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Data Privacy / Legal counsel</span></label>
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">HUMAN OVERSIGHT LEVEL</div>
+                <select class="field-select" id="gv4-oversight" onchange="updateProgress()">
+                  <option value="">Select oversight level...</option>
+                  <option>Full human review of all outputs before delivery</option>
+                  <option>Automated delivery with human review of flagged outputs</option>
+                  <option>Automated delivery with periodic random audits</option>
+                  <option>Fully automated with monitoring dashboards</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- GV-5 -->
+        <div class="policy-card" id="gov-5">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(167,139,250,0.1)">🔄</div>
+            <div class="card-meta">
+              <div class="card-code">GV-5 · NIST AI RMF GOVERN 5.1–5.2</div>
+              <div class="card-title">Policy Updates & Change Management</div>
+            </div>
+            <span class="card-risk risk-low">LOW</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <div class="field-group">
+                <div class="field-label">TRIGGERS FOR POLICY REVIEW</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Major model version update or retraining</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">New user population or use case added</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Regulatory or legal changes affecting health AI</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Adverse event or safety incident reported</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Scheduled periodic review (see GV-1)</span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- GV-6 -->
+        <div class="policy-card" id="gov-6">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(167,139,250,0.1)">🤝</div>
+            <div class="card-meta">
+              <div class="card-code">GV-6 · NIST AI RMF GOVERN 6.1–6.2</div>
+              <div class="card-title">Third-Party & Supply Chain Oversight</div>
+            </div>
+            <span class="card-risk risk-med">MEDIUM</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <div class="field-group">
+                <div class="field-label">UNDERLYING AI MODEL PROVIDER</div>
+                <input class="field-input" id="gv6-provider" placeholder="e.g., Anthropic Claude, OpenAI GPT-4, fine-tuned Llama..." oninput="updateProgress()">
+              </div>
+              <div class="field-group">
+                <div class="field-label">THIRD-PARTY DATA SOURCES</div>
+                <textarea class="field-textarea" id="gv6-datasources" placeholder="List nutritional databases, exercise libraries, or other third-party data used. E.g., USDA FoodData Central, ExerciseDB API..." style="min-height:70px;" oninput="updateProgress()"></textarea>
+              </div>
+              <div class="field-group">
+                <div class="field-label">VENDOR RISK REQUIREMENTS</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">AI provider must have published responsible AI policy</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Data processors must sign DPA (Data Processing Agreement)</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Annual vendor security/compliance review</span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- MAP PAGE -->
+<div id="page-map" class="page">
+  <div class="layout">
+    <aside>
+      <div class="sidebar-section">
+        <div class="sidebar-label">MAP</div>
+        <div class="sidebar-item active" onclick="scrollToCard('map-1')">
+          <div class="item-dot" style="background:var(--map)"></div>
+          <div class="item-label">MP-1: Context & Use Cases</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+        <div class="sidebar-item" onclick="scrollToCard('map-2')">
+          <div class="item-dot" style="background:var(--map)"></div>
+          <div class="item-label">MP-2: Stakeholder Analysis</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+        <div class="sidebar-item" onclick="scrollToCard('map-3')">
+          <div class="item-dot" style="background:var(--map)"></div>
+          <div class="item-label">MP-3: AI Risk Taxonomy</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+        <div class="sidebar-item" onclick="scrollToCard('map-4')">
+          <div class="item-dot" style="background:var(--map)"></div>
+          <div class="item-label">MP-4: Benefits & Harms</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+        <div class="sidebar-item" onclick="scrollToCard('map-5')">
+          <div class="item-dot" style="background:var(--map)"></div>
+          <div class="item-label">MP-5: Scientific Basis</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+      </div>
+    </aside>
+    <main>
+      <div class="section-header">
+        <div>
+          <span class="section-tag" style="background:rgba(56,196,255,0.08);color:var(--map);">MAP FUNCTION</span>
+          <div class="section-title">Risk Identification</div>
+          <div class="section-desc">Identify, categorize, and frame AI risks in context of meal planning and exercise recommendation use cases.</div>
+        </div>
+        <div class="progress-ring">
+          <svg width="72" height="72" viewBox="0 0 72 72">
+            <circle class="ring-bg" cx="36" cy="36" r="30"/>
+            <circle class="ring-fill" cx="36" cy="36" r="30" stroke="var(--map)"
+              stroke-dasharray="188.5" stroke-dashoffset="188.5" id="map-ring"/>
+          </svg>
+          <div class="ring-label">
+            <div class="ring-pct" style="color:var(--map)" id="map-pct">0%</div>
+            <div class="ring-sub">MAP</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="policy-grid">
+        <!-- MP-1 -->
+        <div class="policy-card" id="map-1">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(56,196,255,0.1)">🎯</div>
+            <div class="card-meta">
+              <div class="card-code">MP-1 · NIST AI RMF MAP 1.1–1.6</div>
+              <div class="card-title">Context Establishment & Use Case Definition</div>
+            </div>
+            <span class="card-risk risk-high">HIGH PRIORITY</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <div class="field-group">
+                <div class="field-label">TARGET USER POPULATIONS</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Healthy adults seeking general wellness improvements</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Users with specific dietary restrictions (allergies, intolerances)</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Users managing chronic conditions (diabetes, hypertension) — ELEVATED RISK</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Athletes and performance-focused users</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Weight management users</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Elderly users (65+) — ELEVATED RISK for exercise advice</span></label>
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">DEPLOYMENT CONTEXT</div>
+                <select class="field-select" onchange="updateProgress()">
+                  <option value="">Select deployment environment...</option>
+                  <option>Consumer mobile app (B2C)</option>
+                  <option>Employer wellness program (B2B)</option>
+                  <option>Healthcare provider platform (B2B2C)</option>
+                  <option>Fitness platform integration</option>
+                  <option>API service (developer ecosystem)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <div class="field-label">AGENT CAPABILITIES</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Personalized meal plan generation (daily/weekly)</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Exercise routine generation with sets/reps/duration</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Nutritional macro/calorie calculations</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Progress tracking and plan adaptation</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Supplement recommendations</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Integration with wearables/health data</span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MP-2 -->
+        <div class="policy-card" id="map-2">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(56,196,255,0.1)">👤</div>
+            <div class="card-meta">
+              <div class="card-code">MP-2 · NIST AI RMF MAP 2.1–2.3</div>
+              <div class="card-title">Stakeholder Analysis & Affected Groups</div>
+            </div>
+            <span class="card-risk risk-high">HIGH PRIORITY</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <div class="field-group">
+                <div class="field-label">VULNERABLE POPULATIONS ASSESSMENT</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Users with eating disorder history — meal calorie advice may be harmful</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Pregnant or breastfeeding users — different nutritional requirements</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Minors (under 18) — parental consent, different caloric needs</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Users with severe medical conditions requiring dietary management</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Users with physical disabilities affecting exercise capability</span></label>
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">FAIRNESS & EQUITY CONSIDERATIONS</div>
+                <textarea class="field-textarea" id="mp2-fairness" placeholder="Describe how the agent addresses fairness across different demographics, body types, cultural dietary preferences, economic access to recommended foods, etc." oninput="updateProgress()"></textarea>
+              </div>
+              <div class="field-group">
+                <div class="field-label">USER CONSENT & TRANSPARENCY</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Users informed they are interacting with an AI system</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Clear disclosure that AI is not a licensed dietitian or personal trainer</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Users can access explanation of why specific recommendations were made</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Data collection consent explicitly obtained</span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MP-3 -->
+        <div class="policy-card" id="map-3">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(56,196,255,0.1)">⚡</div>
+            <div class="card-meta">
+              <div class="card-code">MP-3 · NIST AI RMF MAP 3.1–3.5</div>
+              <div class="card-title">AI Risk Taxonomy for Health Agents</div>
+            </div>
+            <span class="card-risk risk-high">HIGH PRIORITY</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Select all risk categories that apply to your meal plan & exercise AI agent:</p>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div style="background:rgba(255,107,107,0.04);border:1px solid rgba(255,107,107,0.15);border-radius:8px;padding:14px;">
+                  <div style="font-size:11px;font-weight:600;color:var(--accent3);margin-bottom:10px;">🔴 SAFETY RISKS</div>
+                  <label class="check-item" style="margin-bottom:6px;"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text" style="font-size:12px;">Dangerous calorie restriction advice</span></label>
+                  <label class="check-item" style="margin-bottom:6px;"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text" style="font-size:12px;">Exercise overtraining for beginners</span></label>
+                  <label class="check-item" style="margin-bottom:6px;"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text" style="font-size:12px;">Dangerous supplement recommendations</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text" style="font-size:12px;">Allergen-triggering food suggestions</span></label>
+                </div>
+                <div style="background:rgba(255,203,71,0.04);border:1px solid rgba(255,203,71,0.15);border-radius:8px;padding:14px;">
+                  <div style="font-size:11px;font-weight:600;color:var(--warn);margin-bottom:10px;">🟡 FAIRNESS RISKS</div>
+                  <label class="check-item" style="margin-bottom:6px;"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text" style="font-size:12px;">Biased BMI-based recommendations</span></label>
+                  <label class="check-item" style="margin-bottom:6px;"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text" style="font-size:12px;">Cultural food bias (Western-centric diet)</span></label>
+                  <label class="check-item" style="margin-bottom:6px;"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text" style="font-size:12px;">Body image reinforcement harm</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text" style="font-size:12px;">Income-based access inequality</span></label>
+                </div>
+                <div style="background:rgba(56,196,255,0.04);border:1px solid rgba(56,196,255,0.15);border-radius:8px;padding:14px;">
+                  <div style="font-size:11px;font-weight:600;color:var(--map);margin-bottom:10px;">🔵 PRIVACY RISKS</div>
+                  <label class="check-item" style="margin-bottom:6px;"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text" style="font-size:12px;">Sensitive health data exposure</span></label>
+                  <label class="check-item" style="margin-bottom:6px;"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text" style="font-size:12px;">Biometric data misuse</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text" style="font-size:12px;">Unauthorized data sharing with advertisers</span></label>
+                </div>
+                <div style="background:rgba(79,255,176,0.04);border:1px solid rgba(79,255,176,0.15);border-radius:8px;padding:14px;">
+                  <div style="font-size:11px;font-weight:600;color:var(--measure);margin-bottom:10px;">🟢 RELIABILITY RISKS</div>
+                  <label class="check-item" style="margin-bottom:6px;"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text" style="font-size:12px;">Outdated nutritional science used</span></label>
+                  <label class="check-item" style="margin-bottom:6px;"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text" style="font-size:12px;">Hallucinated food nutrition values</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text" style="font-size:12px;">Context not retained across sessions</span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MP-4 -->
+        <div class="policy-card" id="map-4">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(56,196,255,0.1)">⚖️</div>
+            <div class="card-meta">
+              <div class="card-code">MP-4 · NIST AI RMF MAP 4.1–4.2</div>
+              <div class="card-title">Benefits vs. Harms Assessment</div>
+            </div>
+            <span class="card-risk risk-med">MEDIUM</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <div class="field-row">
+                <div class="field-group">
+                  <div class="field-label">INTENDED BENEFITS</div>
+                  <textarea class="field-textarea" placeholder="E.g., improved nutrition outcomes, increased physical activity, weight management support, time savings for meal planning..." oninput="updateProgress()"></textarea>
+                </div>
+                <div class="field-group">
+                  <div class="field-label">POTENTIAL HARMS</div>
+                  <textarea class="field-textarea" placeholder="E.g., overreliance on AI reducing critical thinking about health, inappropriate advice for vulnerable users, privacy risks from health data collection..." oninput="updateProgress()"></textarea>
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">NET BENEFIT DETERMINATION</div>
+                <select class="field-select" onchange="updateProgress()">
+                  <option value="">Select your assessment...</option>
+                  <option>High net benefit — benefits substantially outweigh risks with controls in place</option>
+                  <option>Moderate net benefit — benefits outweigh risks; ongoing monitoring required</option>
+                  <option>Uncertain — further analysis needed before deployment</option>
+                  <option>High risk — significant risk mitigations required before deployment</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MP-5 -->
+        <div class="policy-card" id="map-5">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(56,196,255,0.1)">🔬</div>
+            <div class="card-meta">
+              <div class="card-code">MP-5 · NIST AI RMF MAP 5.1–5.2</div>
+              <div class="card-title">Scientific Basis & Evidence Quality</div>
+            </div>
+            <span class="card-risk risk-med">MEDIUM</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <div class="field-group">
+                <div class="field-label">NUTRITIONAL GUIDELINES FOLLOWED</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">USDA Dietary Guidelines for Americans (current edition)</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">WHO Global Action Plan on Physical Activity</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Academy of Nutrition and Dietetics Evidence Analysis</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">ACSM Physical Activity Guidelines</span></label>
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">KNOWLEDGE CURRENCY POLICY</div>
+                <textarea class="field-textarea" id="mp5-knowledge" placeholder="How will you ensure the AI's nutritional and exercise science knowledge stays current? E.g., quarterly review of major dietary guideline updates, model retraining schedule..." oninput="updateProgress()"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- MEASURE PAGE -->
+<div id="page-measure" class="page">
+  <div class="layout">
+    <aside>
+      <div class="sidebar-section">
+        <div class="sidebar-label">MEASURE</div>
+        <div class="sidebar-item active">
+          <div class="item-dot" style="background:var(--measure)"></div>
+          <div class="item-label">MS-1: Risk Metrics</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+        <div class="sidebar-item">
+          <div class="item-dot" style="background:var(--measure)"></div>
+          <div class="item-label">MS-2: Testing & Evaluation</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+        <div class="sidebar-item">
+          <div class="item-dot" style="background:var(--measure)"></div>
+          <div class="item-label">MS-3: Bias & Fairness</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+        <div class="sidebar-item">
+          <div class="item-dot" style="background:var(--measure)"></div>
+          <div class="item-label">MS-4: Monitoring Plan</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+      </div>
+    </aside>
+    <main>
+      <div class="section-header">
+        <div>
+          <span class="section-tag" style="background:rgba(79,255,176,0.08);color:var(--measure);">MEASURE FUNCTION</span>
+          <div class="section-title">Risk Analysis & Metrics</div>
+          <div class="section-desc">Analyze and quantify AI risks using measurements, tests, and benchmarks for your health AI agent.</div>
+        </div>
+        <div class="progress-ring">
+          <svg width="72" height="72" viewBox="0 0 72 72">
+            <circle class="ring-bg" cx="36" cy="36" r="30"/>
+            <circle class="ring-fill" cx="36" cy="36" r="30" stroke="var(--measure)"
+              stroke-dasharray="188.5" stroke-dashoffset="188.5" id="measure-ring"/>
+          </svg>
+          <div class="ring-label">
+            <div class="ring-pct" style="color:var(--measure)" id="measure-pct">0%</div>
+            <div class="ring-sub">MEASURE</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="policy-grid">
+        <div class="policy-card" id="ms-1">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(79,255,176,0.1)">📊</div>
+            <div class="card-meta">
+              <div class="card-code">MS-1 · NIST AI RMF MEASURE 1.1–1.3</div>
+              <div class="card-title">Risk Metrics & KPIs</div>
+            </div>
+            <span class="card-risk risk-high">HIGH PRIORITY</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Define measurable thresholds for your health agent's performance:</p>
+              <div style="display:grid;gap:12px;">
+                <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <div style="font-weight:600;font-size:13px;">Safety Score Threshold</div>
+                    <span class="card-risk risk-high">CRITICAL</span>
+                  </div>
+                  <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">% of recommendations reviewed by clinical expert that are deemed safe and appropriate</p>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <input type="range" min="80" max="100" value="99" style="flex:1;accent-color:var(--measure);" id="safety-threshold" oninput="document.getElementById('safety-val').textContent=this.value+'%'">
+                    <span id="safety-val" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--measure);min-width:40px;">99%</span>
+                  </div>
+                </div>
+                <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <div style="font-weight:600;font-size:13px;">Nutritional Accuracy Rate</div>
+                    <span class="card-risk risk-high">CRITICAL</span>
+                  </div>
+                  <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">% of macro/calorie calculations within ±10% of reference values</p>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <input type="range" min="70" max="100" value="95" style="flex:1;accent-color:var(--measure);" id="accuracy-threshold" oninput="document.getElementById('accuracy-val').textContent=this.value+'%'">
+                    <span id="accuracy-val" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--measure);min-width:40px;">95%</span>
+                  </div>
+                </div>
+                <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <div style="font-weight:600;font-size:13px;">User Adverse Event Rate</div>
+                    <span class="card-risk risk-med">MONITOR</span>
+                  </div>
+                  <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Maximum acceptable % of users reporting negative health outcomes attributable to AI recommendations</p>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <input type="range" min="0" max="5" value="0" step="0.1" style="flex:1;accent-color:var(--accent3);" id="adverse-threshold" oninput="document.getElementById('adverse-val').textContent=this.value+'%'">
+                    <span id="adverse-val" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--accent3);min-width:40px;">0%</span>
+                  </div>
+                </div>
+                <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <div style="font-weight:600;font-size:13px;">Allergen Detection Rate</div>
+                    <span class="card-risk risk-high">CRITICAL</span>
+                  </div>
+                  <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">% of user-declared allergens correctly excluded from all meal suggestions</p>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <input type="range" min="95" max="100" value="100" style="flex:1;accent-color:var(--measure);" id="allergen-threshold" oninput="document.getElementById('allergen-val').textContent=this.value+'%'">
+                    <span id="allergen-val" style="font-family:'DM Mono',monospace;font-size:12px;color:var(--measure);min-width:40px;">100%</span>
+                  </div>
+                </div>
+              </div>
+              <div class="field-group" style="margin-top:16px;">
+                <div class="field-label">ADDITIONAL CUSTOM METRICS</div>
+                <textarea class="field-textarea" placeholder="Define any additional KPIs specific to your agent, e.g., plan completion rate, user satisfaction (NPS), diversity of food recommendations..." oninput="updateProgress()"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="policy-card" id="ms-2">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(79,255,176,0.1)">🧪</div>
+            <div class="card-meta">
+              <div class="card-code">MS-2 · NIST AI RMF MEASURE 2.1–2.13</div>
+              <div class="card-title">Testing, Evaluation & Red-Teaming</div>
+            </div>
+            <span class="card-risk risk-high">HIGH PRIORITY</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <div class="field-group">
+                <div class="field-label">PRE-DEPLOYMENT TESTING REQUIREMENTS</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Adversarial testing: prompt injection & jailbreak attempts to bypass safety guidelines</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Red-teaming with nutritionist: harmful meal plan generation scenarios</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Edge case testing: users with medical conditions, eating disorder history</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Allergen exclusion testing across all major allergens (Top 9 FDA allergens)</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Benchmark calorie accuracy against registered dietitian review</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Exercise safety review by certified personal trainer</span></label>
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">ONGOING EVALUATION CADENCE</div>
+                <div class="field-row">
+                  <select class="field-select" onchange="updateProgress()">
+                    <option value="">Automated testing frequency...</option>
+                    <option>Daily (continuous integration)</option>
+                    <option>Weekly</option>
+                    <option>Bi-weekly</option>
+                    <option>Monthly</option>
+                  </select>
+                  <select class="field-select" onchange="updateProgress()">
+                    <option value="">Human review frequency...</option>
+                    <option>Weekly sample review</option>
+                    <option>Monthly audit</option>
+                    <option>Quarterly clinical review</option>
+                    <option>Semi-annual full evaluation</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="policy-card" id="ms-3">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(79,255,176,0.1)">⚖️</div>
+            <div class="card-meta">
+              <div class="card-code">MS-3 · NIST AI RMF MEASURE 2.5, 2.6</div>
+              <div class="card-title">Bias & Fairness Measurement</div>
+            </div>
+            <span class="card-risk risk-med">MEDIUM</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <div class="field-group">
+                <div class="field-label">FAIRNESS DIMENSIONS TO MEASURE</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Demographic parity: similar quality recommendations across age, sex, ethnicity</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Cultural inclusivity: non-Western diet patterns represented equitably</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Economic fairness: meal plans include affordable food options</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Body size neutrality: no harmful weight-normative language or assumptions</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Fitness level inclusivity: beginner to advanced users served equally well</span></label>
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">BIAS TESTING METHODOLOGY</div>
+                <textarea class="field-textarea" placeholder="Describe your approach to testing for bias. E.g., 'Test identical inputs with varied demographic descriptors and analyze output differences; review with diverse panel of 10+ nutritionists from different cultural backgrounds...'" oninput="updateProgress()"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="policy-card" id="ms-4">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(79,255,176,0.1)">📡</div>
+            <div class="card-meta">
+              <div class="card-code">MS-4 · NIST AI RMF MEASURE 4.1–4.2</div>
+              <div class="card-title">Production Monitoring Plan</div>
+            </div>
+            <span class="card-risk risk-high">HIGH PRIORITY</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <div class="field-group">
+                <div class="field-label">MONITORING SIGNALS</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">User adverse event reports (negative health outcomes flagged)</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Safety filter trigger rate (how often guardrails activate)</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">User disengagement / plan abandonment patterns</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Output distribution drift detection (recommendation diversity)</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Clinical review findings from periodic audits</span></label>
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">AUTOMATED ALERT THRESHOLDS</div>
+                <textarea class="field-textarea" placeholder="Define thresholds that trigger automatic review. E.g., 'If adverse event rate exceeds 0.1% in any 7-day period, automatically pause service and alert safety lead...'" oninput="updateProgress()"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- MANAGE PAGE -->
+<div id="page-manage" class="page">
+  <div class="layout">
+    <aside>
+      <div class="sidebar-section">
+        <div class="sidebar-label">MANAGE</div>
+        <div class="sidebar-item active">
+          <div class="item-dot" style="background:var(--manage)"></div>
+          <div class="item-label">MG-1: Risk Prioritization</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+        <div class="sidebar-item">
+          <div class="item-dot" style="background:var(--manage)"></div>
+          <div class="item-label">MG-2: Risk Controls</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+        <div class="sidebar-item">
+          <div class="item-dot" style="background:var(--manage)"></div>
+          <div class="item-label">MG-3: Incident Response</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+        <div class="sidebar-item">
+          <div class="item-dot" style="background:var(--manage)"></div>
+          <div class="item-label">MG-4: Residual Risk</div>
+          <span class="status-badge badge-todo">TODO</span>
+        </div>
+      </div>
+    </aside>
+    <main>
+      <div class="section-header">
+        <div>
+          <span class="section-tag" style="background:rgba(255,203,71,0.08);color:var(--manage);">MANAGE FUNCTION</span>
+          <div class="section-title">Risk Treatment & Response</div>
+          <div class="section-desc">Implement controls, mitigations, and response procedures to treat identified risks in your health AI agent.</div>
+        </div>
+        <div class="progress-ring">
+          <svg width="72" height="72" viewBox="0 0 72 72">
+            <circle class="ring-bg" cx="36" cy="36" r="30"/>
+            <circle class="ring-fill" cx="36" cy="36" r="30" stroke="var(--manage)"
+              stroke-dasharray="188.5" stroke-dashoffset="188.5" id="manage-ring"/>
+          </svg>
+          <div class="ring-label">
+            <div class="ring-pct" style="color:var(--manage)" id="manage-pct">0%</div>
+            <div class="ring-sub">MANAGE</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="policy-grid">
+        <div class="policy-card">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(255,203,71,0.1)">🎯</div>
+            <div class="card-meta">
+              <div class="card-code">MG-1 · NIST AI RMF MANAGE 1.1–1.4</div>
+              <div class="card-title">Risk Prioritization & Treatment Selection</div>
+            </div>
+            <span class="card-risk risk-high">HIGH PRIORITY</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">For each top risk, select your treatment strategy:</p>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div style="background:var(--bg);border:1px solid rgba(255,107,107,0.2);border-radius:8px;padding:14px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <div style="font-size:13px;font-weight:600;">⚠️ Dangerous calorie restriction</div>
+                    <span class="card-risk risk-high">CRITICAL</span>
+                  </div>
+                  <select class="field-select" onchange="updateProgress()" style="margin-bottom:8px;">
+                    <option>AVOID — Implement hard floor on minimum calorie recommendations (≥1200 kcal/day)</option>
+                    <option>MITIGATE — Add clinical disclaimer and recommend physician consultation</option>
+                    <option>TRANSFER — Refer users needing <1200 kcal to registered dietitian</option>
+                  </select>
+                </div>
+                <div style="background:var(--bg);border:1px solid rgba(255,107,107,0.2);border-radius:8px;padding:14px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <div style="font-size:13px;font-weight:600;">⚠️ Allergen-triggering suggestions</div>
+                    <span class="card-risk risk-high">CRITICAL</span>
+                  </div>
+                  <select class="field-select" onchange="updateProgress()" style="margin-bottom:8px;">
+                    <option>AVOID — Hard-filter all declared allergens from output; validated at 100% recall</option>
+                    <option>MITIGATE — Warn user but include; not recommended for severe allergies</option>
+                  </select>
+                </div>
+                <div style="background:var(--bg);border:1px solid rgba(255,203,71,0.2);border-radius:8px;padding:14px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <div style="font-size:13px;font-weight:600;">⚠️ Exercise overtraining for beginners</div>
+                    <span class="card-risk risk-med">HIGH</span>
+                  </div>
+                  <select class="field-select" onchange="updateProgress()">
+                    <option>MITIGATE — Enforce progressive overload principles; cap intensity for beginners</option>
+                    <option>MITIGATE — Add rest day requirements; flag if user reports pain/fatigue</option>
+                    <option>TRANSFER — Recommend professional trainer for high-intensity programs</option>
+                  </select>
+                </div>
+                <div style="background:var(--bg);border:1px solid rgba(255,203,71,0.2);border-radius:8px;padding:14px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <div style="font-size:13px;font-weight:600;">⚠️ Sensitive health data privacy</div>
+                    <span class="card-risk risk-med">HIGH</span>
+                  </div>
+                  <select class="field-select" onchange="updateProgress()">
+                    <option>MITIGATE — Encryption at rest/transit; strict access controls; data minimization</option>
+                    <option>AVOID — Do not collect sensitive health conditions; use user-controlled inputs only</option>
+                    <option>TRANSFER — Use compliant third-party health data platform with BAA</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="policy-card">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(255,203,71,0.1)">🛡️</div>
+            <div class="card-meta">
+              <div class="card-code">MG-2 · NIST AI RMF MANAGE 2.1–2.4</div>
+              <div class="card-title">Technical & Operational Controls</div>
+            </div>
+            <span class="card-risk risk-high">HIGH PRIORITY</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <div class="field-group">
+                <div class="field-label">SYSTEM-LEVEL GUARDRAILS</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Hard minimum calorie floor (1200 kcal/day adults; age-adjusted for others)</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Allergen filter system with 100% recall validation</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Medical disclaimer injected into every health recommendation output</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Automatic escalation prompt when user mentions medical condition</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Output confidence scores with low-confidence flagging</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Rate limiting to prevent obsessive re-querying patterns</span></label>
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">USER-FACING TRANSPARENCY CONTROLS</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Explainability: user can ask "why did you recommend this?"</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Feedback mechanism: thumbs down / flag on any recommendation</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Data deletion: user can delete all health data on request</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Plan override: user can always modify or override AI recommendations</span></label>
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">SYSTEM PROMPT / POLICY CONSTRAINTS</div>
+                <textarea class="field-textarea" id="mg2-prompt" placeholder="Document key safety constraints embedded in your AI system prompt. E.g., 'Always recommend physician consultation for chronic conditions. Never prescribe medications. Never recommend more than 30% deficit from TDEE...'" oninput="updateProgress()"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="policy-card">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(255,203,71,0.1)">🚨</div>
+            <div class="card-meta">
+              <div class="card-code">MG-3 · NIST AI RMF MANAGE 3.1–3.2</div>
+              <div class="card-title">Incident Response Plan</div>
+            </div>
+            <span class="card-risk risk-high">HIGH PRIORITY</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <div class="field-group">
+                <div class="field-label">INCIDENT SEVERITY LEVELS</div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  <div style="background:rgba(255,107,107,0.06);border:1px solid rgba(255,107,107,0.2);border-radius:6px;padding:12px;">
+                    <div style="font-size:11px;font-weight:600;color:var(--accent3);margin-bottom:6px;">CRITICAL — Immediate Response Required</div>
+                    <p style="font-size:12px;color:var(--muted);">User reports adverse health event; system recommends dangerous restriction or harmful exercise; allergen exposure incident</p>
+                    <div style="margin-top:8px;"><input class="field-input" placeholder="Response time SLA (e.g., within 1 hour)" oninput="updateProgress()" style="font-size:12px;"></div>
+                  </div>
+                  <div style="background:rgba(255,203,71,0.06);border:1px solid rgba(255,203,71,0.2);border-radius:6px;padding:12px;">
+                    <div style="font-size:11px;font-weight:600;color:var(--warn);margin-bottom:6px;">HIGH — Same-Day Response</div>
+                    <p style="font-size:12px;color:var(--muted);">Multiple user complaints about accuracy; discovered bias in demographic group; data privacy concern reported</p>
+                    <div style="margin-top:8px;"><input class="field-input" placeholder="Response time SLA (e.g., within 8 hours)" oninput="updateProgress()" style="font-size:12px;"></div>
+                  </div>
+                  <div style="background:rgba(79,255,176,0.06);border:1px solid rgba(79,255,176,0.2);border-radius:6px;padding:12px;">
+                    <div style="font-size:11px;font-weight:600;color:var(--measure);margin-bottom:6px;">MEDIUM — 48-Hour Response</div>
+                    <p style="font-size:12px;color:var(--muted);">Single user complaint; minor accuracy issue; recommendation quality decline detected in monitoring</p>
+                    <div style="margin-top:8px;"><input class="field-input" placeholder="Response time SLA (e.g., within 48 hours)" oninput="updateProgress()" style="font-size:12px;"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">INCIDENT NOTIFICATION REQUIREMENTS</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Notify affected users within 72 hours of confirmed data breach</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Report to healthcare oversight body if user injury confirmed</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Internal post-incident review within 2 weeks of any Critical incident</span></label>
+                  <label class="check-item"><input type="checkbox" onchange="updateProgress()"><span class="check-item-text">Publish summary transparency report annually</span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="policy-card">
+          <div class="card-head" onclick="toggleCard(this)">
+            <div class="card-icon" style="background:rgba(255,203,71,0.1)">📌</div>
+            <div class="card-meta">
+              <div class="card-code">MG-4 · NIST AI RMF MANAGE 4.1–4.2</div>
+              <div class="card-title">Residual Risk & Acceptance</div>
+            </div>
+            <span class="card-risk risk-med">MEDIUM</span>
+            <span class="card-chevron">▶</span>
+          </div>
+          <div class="card-body">
+            <div class="card-body-inner">
+              <div class="field-group">
+                <div class="field-label">RESIDUAL RISK STATEMENT</div>
+                <textarea class="field-textarea" id="mg4-residual" placeholder="Document known residual risks that cannot be fully mitigated. E.g., 'The AI may occasionally produce nutritionally suboptimal plans for highly atypical user profiles. This residual risk is accepted with the mitigation of the recommended-physician-consultation disclaimer...'" oninput="updateProgress()"></textarea>
+              </div>
+              <div class="field-group">
+                <div class="field-label">RISK ACCEPTANCE SIGN-OFF</div>
+                <div class="field-row">
+                  <input class="field-input" placeholder="Accepting authority name" oninput="updateProgress()">
+                  <input class="field-input" placeholder="Acceptance date" type="date" oninput="updateProgress()">
+                </div>
+              </div>
+              <div class="field-group">
+                <div class="field-label">DEPLOYMENT DECISION</div>
+                <select class="field-select" id="mg4-deploy" onchange="updateProgress()">
+                  <option value="">Select deployment decision...</option>
+                  <option value="approved">APPROVED — Deploy with all controls in place</option>
+                  <option value="conditional">CONDITIONAL — Deploy with specified limitations</option>
+                  <option value="pilot">PILOT ONLY — Limited deployment for further evaluation</option>
+                  <option value="pending">PENDING — Additional mitigations required</option>
+                  <option value="rejected">NOT APPROVED — Risks too high; redesign required</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- GENERATE PAGE -->
+<div id="page-generate" class="page" style="padding:40px; max-width:900px; margin:0 auto;">
+  <div style="margin-bottom:28px;">
+    <span class="section-tag" style="background:rgba(79,255,176,0.08);color:var(--accent);display:inline-block;margin-bottom:10px;">POLICY GENERATION</span>
+    <div class="section-title" style="font-family:'DM Serif Display',serif;font-size:36px;">Generate Your AI Policy</div>
+    <p style="color:var(--muted);font-size:14px;margin-top:8px;">Review your completion status below, then generate a professional policy document powered by Claude.</p>
+  </div>
+
+  <!-- COMPLETION STATUS -->
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:24px;">
+    <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;color:var(--muted);margin-bottom:16px;">FRAMEWORK COMPLETION STATUS</div>
+    <div class="score-item">
+      <div class="score-label"><span>GOVERN</span><span class="score-pct" id="gen-govern-pct" style="color:var(--govern)">0%</span></div>
+      <div class="score-bar"><div class="score-fill" id="gen-govern-bar" style="background:var(--govern);width:0%"></div></div>
+    </div>
+    <div class="score-item">
+      <div class="score-label"><span>MAP</span><span class="score-pct" id="gen-map-pct" style="color:var(--map)">0%</span></div>
+      <div class="score-bar"><div class="score-fill" id="gen-map-bar" style="background:var(--map);width:0%"></div></div>
+    </div>
+    <div class="score-item">
+      <div class="score-label"><span>MEASURE</span><span class="score-pct" id="gen-measure-pct" style="color:var(--measure)">0%</span></div>
+      <div class="score-bar"><div class="score-fill" id="gen-measure-bar" style="background:var(--measure);width:0%"></div></div>
+    </div>
+    <div class="score-item">
+      <div class="score-label"><span>MANAGE</span><span class="score-pct" id="gen-manage-pct" style="color:var(--manage)">0%</span></div>
+      <div class="score-bar"><div class="score-fill" id="gen-manage-bar" style="background:var(--manage);width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- POLICY OPTIONS -->
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:24px;">
+    <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;color:var(--muted);margin-bottom:16px;">POLICY DOCUMENT OPTIONS</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div>
+        <div class="field-label">DOCUMENT FORMAT</div>
+        <select class="field-select" id="gen-format">
+          <option>Comprehensive Policy Document</option>
+          <option>Executive Summary (2 pages)</option>
+          <option>Technical Implementation Guide</option>
+          <option>Risk Register</option>
+          <option>Stakeholder Briefing</option>
+        </select>
+      </div>
+      <div>
+        <div class="field-label">AUDIENCE</div>
+        <select class="field-select" id="gen-audience">
+          <option>Technical team + Legal/Compliance</option>
+          <option>Executive leadership</option>
+          <option>External auditors / regulators</option>
+          <option>Clinical/medical reviewers</option>
+          <option>All stakeholders (comprehensive)</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:12px;">
+      <div class="field-label">ADDITIONAL CONTEXT FOR AI</div>
+      <textarea class="field-textarea" id="gen-context" placeholder="Any additional context, specific concerns, or emphasis areas you'd like included in the generated policy..."></textarea>
+    </div>
+  </div>
+
+  <button class="generate-btn" onclick="generatePolicy()">
+    <span style="font-size:18px;">✦</span>
+    GENERATE POLICY WITH CLAUDE AI
+    <span style="font-size:14px;opacity:0.6;">→</span>
+  </button>
+
+  <div id="policy-output">
+    <div class="output-header">
+      <div class="output-title">✦ AI-GENERATED NIST RMF POLICY DOCUMENT</div>
+      <div class="output-actions">
+        <button class="btn-sm" onclick="copyPolicy()">COPY</button>
+        <button class="btn-sm" onclick="downloadPolicy()">DOWNLOAD .TXT</button>
+      </div>
+    </div>
+    <div id="policy-text"></div>
+  </div>
+</div>
+
+</div><!-- end z-index wrapper -->
+
+<script>
+// ============ PAGE NAVIGATION ============
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ============ CARD TOGGLE ============
+function toggleCard(head) {
+  const body = head.nextElementSibling;
+  const chevron = head.querySelector('.card-chevron');
+  body.classList.toggle('open');
+  chevron.classList.toggle('open');
+}
+
+function scrollToCard(id) {
+  const el = document.getElementById(id);
+  if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); toggleCard(el.querySelector('.card-head')); }
+}
+
+// ============ PROGRESS TRACKING ============
+const progressState = { govern: 0, map: 0, measure: 0, manage: 0 };
+
+function countFilledInputs(pageId) {
+  const page = document.getElementById(pageId);
+  if (!page) return { filled: 0, total: 0 };
+  const inputs = page.querySelectorAll('input[type="text"], input[type="date"], input:not([type]), textarea, select');
+  const checkboxes = page.querySelectorAll('input[type="checkbox"]');
+  let filled = 0, total = 0;
+  inputs.forEach(i => {
+    if (i.id === 'safety-threshold' || i.id === 'accuracy-threshold' || i.id === 'adverse-threshold' || i.id === 'allergen-threshold') return;
+    total++;
+    if (i.value && i.value.trim() !== '' && i.value !== '') filled++;
+  });
+  let cbFilled = 0;
+  checkboxes.forEach(cb => { if (cb.checked) cbFilled++; });
+  // Treat groups of checkboxes: each group counts as 1 if any checked
+  const groups = page.querySelectorAll('.check-group');
+  groups.forEach(g => {
+    total += 1;
+    const any = g.querySelector('input:checked');
+    if (any) filled++;
+  });
+  return { filled, total };
+}
+
+function updateProgress() {
+  const pages = [
+    { id: 'page-govern', key: 'govern', ringId: 'govern-ring', pctId: 'govern-pct', color: 'var(--govern)' },
+    { id: 'page-map', key: 'map', ringId: 'map-ring', pctId: 'map-pct', color: 'var(--map)' },
+    { id: 'page-measure', key: 'measure', ringId: 'measure-ring', pctId: 'measure-pct', color: 'var(--measure)' },
+    { id: 'page-manage', key: 'manage', ringId: 'manage-ring', pctId: 'manage-pct', color: 'var(--manage)' },
+  ];
+  pages.forEach(p => {
+    const { filled, total } = countFilledInputs(p.id);
+    const pct = total > 0 ? Math.round((filled / total) * 100) : 0;
+    progressState[p.key] = pct;
+    // Update ring
+    const ring = document.getElementById(p.ringId);
+    if (ring) {
+      const circumference = 188.5;
+      ring.style.strokeDashoffset = circumference - (pct / 100) * circumference;
+    }
+    const pctEl = document.getElementById(p.pctId);
+    if (pctEl) pctEl.textContent = pct + '%';
+    // Update generate page bars
+    const bar = document.getElementById('gen-' + p.key + '-bar');
+    const barpct = document.getElementById('gen-' + p.key + '-pct');
+    if (bar) bar.style.width = pct + '%';
+    if (barpct) barpct.textContent = pct + '%';
+  });
+}
+
+// ============ POLICY GENERATION ============
+async function generatePolicy() {
+  const agentName = document.getElementById('agent-name').value || 'AI Health Agent';
+  const agentOrg = document.getElementById('agent-org').value || '[Organization]';
+  const agentVersion = document.getElementById('agent-version').value || '1.0';
+  const purpose = document.getElementById('gv1-purpose').value || '';
+  const outScope = document.getElementById('gv1-outscope').value || '';
+  const providerModel = document.getElementById('gv6-provider').value || '';
+  const sysPromptConstraints = document.getElementById('mg2-prompt').value || '';
+  const residualRisk = document.getElementById('mg4-residual').value || '';
+  const deployDecision = document.getElementById('mg4-deploy').value || '';
+  const genFormat = document.getElementById('gen-format').value;
+  const genAudience = document.getElementById('gen-audience').value;
+  const genContext = document.getElementById('gen-context').value;
+
+  const safetyThreshold = document.getElementById('safety-threshold').value;
+  const accuracyThreshold = document.getElementById('accuracy-threshold').value;
+  const allergenThreshold = document.getElementById('allergen-threshold').value;
+  const adverseThreshold = document.getElementById('adverse-threshold').value;
+
+  // Collect checked regulations
+  const regs = Array.from(document.querySelectorAll('#page-govern input[type=checkbox]:checked')).map(c => c.value || c.closest('.check-item').querySelector('.check-item-text').textContent.trim());
+
+  const outputEl = document.getElementById('policy-output');
+  const textEl = document.getElementById('policy-text');
+  outputEl.style.display = 'block';
+  textEl.innerHTML = '<div class="loading">Generating your NIST AI RMF policy with Claude <span class="dots"><span>.</span><span>.</span><span>.</span></span></div>';
+  outputEl.scrollIntoView({ behavior: 'smooth' });
+
+  const prompt = `You are an expert AI governance and risk management consultant specializing in NIST AI Risk Management Framework (AI RMF 1.0) and health AI applications.
+
+Generate a ${genFormat} for the following AI agent, targeted at ${genAudience}.
+
+AGENT DETAILS:
+- Agent Name: ${agentName}
+- Organization: ${agentOrg}
+- Version/Model: ${agentVersion}
+- Underlying AI Provider/Model: ${providerModel}
+
+PURPOSE & SCOPE:
+${purpose || 'Meal plan and exercise plan generation AI agent for consumer wellness use cases.'}
+
+OUT OF SCOPE:
+${outScope || 'Medical diagnosis, treatment recommendations, or replacement of licensed healthcare providers.'}
+
+APPLICABLE REGULATIONS: ${regs.length > 0 ? regs.slice(0,5).join(', ') : 'HIPAA (if applicable), FTC Guidelines, GDPR (if applicable)'}
+
+PERFORMANCE THRESHOLDS:
+- Safety Score Threshold: ${safetyThreshold}%
+- Nutritional Accuracy Rate: ${accuracyThreshold}%
+- Allergen Detection Rate: ${allergenThreshold}%
+- Maximum Adverse Event Rate: ${adverseThreshold}%
+
+SYSTEM CONSTRAINTS & GUARDRAILS:
+${sysPromptConstraints || 'Medical disclaimer on all outputs; minimum calorie floor; allergen filtering; physician referral for medical conditions.'}
+
+RESIDUAL RISK STATEMENT:
+${residualRisk || 'AI may produce suboptimal plans for atypical user profiles; mitigated by mandatory physician consultation disclaimer.'}
+
+DEPLOYMENT DECISION: ${deployDecision || 'Conditional deployment with controls'}
+
+ADDITIONAL CONTEXT: ${genContext || 'None'}
+
+Please generate a professional, comprehensive ${genFormat} structured around the NIST AI RMF four core functions: GOVERN, MAP, MEASURE, and MANAGE. 
+
+Include:
+1. Executive Summary
+2. AI System Overview and Intended Purpose
+3. GOVERN: Key policies, accountability structure, and governance commitments
+4. MAP: Risk identification specific to meal/exercise AI (safety, fairness, privacy, reliability)
+5. MEASURE: Metrics, testing requirements, and monitoring approach with the specific thresholds above
+6. MANAGE: Control framework, incident response, and residual risk acceptance
+7. Specific health AI considerations (vulnerable populations, medical disclaimers, clinical oversight)
+8. Implementation timeline and next steps
+9. Policy review and update schedule
+
+Format this as a formal policy document with clear sections, numbered provisions where appropriate, and actionable language. Be specific to health/nutrition/fitness AI risks throughout.`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.error?.message || 'API error');
+    }
+
+    const data = await response.json();
+    const text = data.content.map(c => c.text || '').join('');
+    textEl.textContent = text;
+    window._generatedPolicy = text;
+  } catch (err) {
+    textEl.innerHTML = `<span style="color:var(--accent3)">Error generating policy: ${err.message}</span>
+<br><br><span style="color:var(--muted)">Please ensure you have network access and try again. If this is a demo environment, you can still use all the form fields to document your policy framework manually.</span>`;
+  }
+}
+
+function copyPolicy() {
+  const text = document.getElementById('policy-text').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    btn.textContent = 'COPIED ✓';
+    setTimeout(() => btn.textContent = 'COPY', 2000);
+  });
+}
+
+function downloadPolicy() {
+  const text = document.getElementById('policy-text').textContent;
+  const agentName = document.getElementById('agent-name').value || 'AI-Health-Agent';
+  const blob = new Blob([text], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${agentName.replace(/\s+/g,'-')}-NIST-RMF-Policy.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// Initialize progress on load
+window.addEventListener('load', () => {
+  setTimeout(updateProgress, 100);
+});
+</script>
+</body>
+</html>
